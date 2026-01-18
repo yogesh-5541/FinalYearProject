@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Text Insight Extraction</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+            background-color: #fafafa;
+        }
+
+        h2 {
+            color: #333;
+        }
+
+        textarea {
+            width: 90%;
+            height: 120px;
+            padding: 10px;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+
+        button {
+            padding: 10px 25px;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        pre {
+            background: #f4f4f4;
+            padding: 15px;
+            white-space: pre-wrap;
+            border-radius: 5px;
+        }
+
+        .section {
+            margin-top: 30px;
+        }
+    </style>
+</head>
+<body>
+
+<h2>AI-Based Text Insight Extraction</h2>
+
+<form id="extractForm">
+
+    <div class="section">
+        <h4>User Intent (What to extract)</h4>
+        <textarea
+            id="intentInput"
+            placeholder="Example: Extract name, email and phone number from resume">
+        </textarea>
+    </div>
+
+    <div class="section">
+        <h4>Input Text (Document content)</h4>
+        <textarea
+            id="textInput"
+            placeholder="Paste the resume, invoice, or any document text here">
+        </textarea>
+    </div>
+
+    <button type="submit">Generate Schema & Extract</button>
+
+</form>
+
+<div class="section">
+    <h3>Generated Schema</h3>
+    <pre id="schemaResult">Waiting for input...</pre>
+</div>
+
+<div class="section">
+    <h3>Extracted Data</h3>
+    <pre id="result">Waiting for extraction...</pre>
+</div>
+
+<script>
+document.getElementById("extractForm").addEventListener("submit", async function(e) {
+    e.preventDefault();
+
+    const intent = document.getElementById("intentInput").value.trim();
+    const text = document.getElementById("textInput").value.trim();
+
+    if (!intent || !text) {
+        alert("Please enter both intent and text.");
+        return;
+    }
+
+    // 1️⃣ Generate schema from intent
+    const schemaResponse = await fetch("/schema-from-intent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ intent: intent })
+    });
+
+    const schemaData = await schemaResponse.json();
+
+    if (!schemaData.schema) {
+        document.getElementById("schemaResult").textContent =
+            JSON.stringify(schemaData, null, 2);
+        document.getElementById("result").textContent =
+            "Schema generation failed.";
+        return;
+    }
+
+    document.getElementById("schemaResult").textContent =
+        JSON.stringify(schemaData.schema, null, 2);
+
+    // 2️⃣ Extract data using schema
+    const extractResponse = await fetch("/extract", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            text: text,
+            schema: schemaData.schema
+        })
+    });
+
+    const extractData = await extractResponse.json();
+
+    document.getElementById("result").textContent =
+        JSON.stringify(extractData, null, 2);
+});
+</script>
+
+</body>
+</html>
